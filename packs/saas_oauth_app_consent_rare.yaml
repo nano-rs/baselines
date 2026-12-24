@@ -11,11 +11,11 @@ spec:
     class_uids: [3003, 6003]
     source_types:
       - microsoft_365
-      - entra_audit
-      - entra_id
-      - azure_ad
+      - azure_activity
       - okta
       - okta_system_log
+      - okta_system
+      - okta_logs
       - google_workspace
       - gws_token
       - gws_admin

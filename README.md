@@ -15,15 +15,22 @@ Baseline packs in `packs/*.yaml` are published through the signed **`baselines.m
 
 | Slug | Family | Mode | Privileged | Default Enabled | Default Shadow | OCSF Classes |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
+| `ad_workstation_lateral_logon` | `identity` | `categorical` | No | Yes | Yes | `3002` |
 | `ci_github_secret_access` | `cloud_iam` | `categorical` | Yes | Yes | No | `6003` |
 | `dns_txt_null_tunneling` | `network` | `rate_burst` | No | Yes | Yes | `4003` |
+| `edr_lsass_process_access_actor` | `process` | `categorical` | Yes | Yes | Yes | `1007` |
+| `email_outbound_recipient_burst` | `network` | `cardinality` | No | Yes | Yes | `4009` |
+| `endpoint_driver_module_load_rare` | `process` | `categorical` | No | Yes | Yes | `1005` |
+| `erp_sap_bulk_export` | `cloud_iam` | `volume` | No | No (opt-in) | Yes | `6003` |
+| `gcp_bigquery_export_burst` | `cloud_iam` | `rate_burst` | No | No (opt-in) | Yes | `6003` |
 | `idp_breakglass_admin_login` | `identity` | `categorical` | Yes | Yes | No | `3002` |
 | `k8s_pod_exec_egress` | `process` | `categorical` | Yes | Yes | No | `6003` |
 | `m365_mailbox_takeover` | `cloud_iam` | `categorical` | Yes | Yes | No | `6003` |
+| `pam_vault_secret_retrieval_burst` | `identity` | `rate_burst` | No | No (opt-in) | Yes | `6003` |
 | `s3_cross_account_exfil` | `cloud_iam` | `volume` | No | Yes | Yes | `6003` |
 | `saas_file_exfil_burst` | `file` | `rate_burst` | No | Yes | Yes | `6006` |
 | `saas_oauth_app_consent_rare` | `identity` | `categorical` | Yes | Yes | No | `3003`, `6003` |
-| `erp_sap_bulk_export` | `cloud_iam` | `volume` | No | No (opt-in) | Yes | `6003` |
+| `slack_file_export_burst` | `file` | `rate_burst` | No | No (opt-in) | Yes | `6003`, `6006` |
 | `snowflake_schema_fanout` | `cloud_iam` | `cardinality` | No | No (opt-in) | No | `6005`, `6003` |
 
 ## Authoring rules

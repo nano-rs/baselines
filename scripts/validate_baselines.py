@@ -26,19 +26,44 @@ PATH_SEG_RE = re.compile(r"^[A-Za-z0-9_@-]+$")
 
 VALID_FAMILIES = {"identity", "process", "network", "file", "registry", "cloud_iam", "custom"}
 VALID_MODES = {"categorical", "rate_burst", "volume", "cardinality"}
-VALID_SUBJECT_KINDS = {"user", "host", "process", "ip", "iam_role", "service", "custom"}
+SUBJECT_KIND_RE = re.compile(r"^[a-z0-9_-]{1,32}$")
 VALID_NORMALIZERS = {
     "lower",
+    "trim",
     "exact",
+    "none",
     "basename",
     "cmdline_skeleton",
+    "route_template",
     "registered_domain",
     "public_ip",
+    "cloud_principal",
+    "ip_subnet",
+    "email_domain",
+    "file_path",
     "ip",
     "path_prefix",
     "arn_role",
 }
-VALID_WHERE_OPS = {"eq", "neq", "in", "not_in", "contains", "prefix", "exists", "not_exists"}
+VALID_WHERE_OPS = {
+    "eq",
+    "neq",
+    "in",
+    "not_in",
+    "prefix",
+    "suffix",
+    "contains",
+    "contains_any",
+    "gt",
+    "gte",
+    "lt",
+    "lte",
+    "eq_field",
+    "neq_field",
+    "exists",
+    "not_exists",
+}
+VALID_TENURE_SCOPES = {"definition", "global_subject"}
 FORBIDDEN_CLASS_UIDS = {2004, 2099}
 MAX_FALLBACK_BRANCHES = 6
 
@@ -153,14 +178,20 @@ def validate_pack(path: pathlib.Path, seen_slugs: set[str]) -> list[str]:
                 if op not in VALID_WHERE_OPS:
                     errors.append(f"{rel}: spec.match.where[{idx}].op {op!r} is invalid")
                     continue
-                if op in ("in", "not_in"):
+                if op in ("in", "not_in", "contains_any"):
                     values = clause.get("values")
                     if not isinstance(values, list) or not values:
-                        errors.append(f"{rel}: spec.match.where[{idx}] op 'in' requires non-empty values list")
+                        errors.append(f"{rel}: spec.match.where[{idx}] op {op!r} requires non-empty values list")
                     elif any(not is_scalar(v) for v in values):
                         errors.append(
                             f"{rel}: spec.match.where[{idx}] on {field!r} contains non-scalar/null value "
                             f"(quote YAML literals like \"NULL\"): {values!r}"
+                        )
+                elif op in ("eq_field", "neq_field"):
+                    val = clause.get("value")
+                    if not is_valid_dot_path(val):
+                        errors.append(
+                            f"{rel}: spec.match.where[{idx}] op {op!r} requires valid dot-path field value, got {val!r}"
                         )
                 elif op in ("exists", "not_exists"):
                     if "value" in clause and not isinstance(clause["value"], bool):
@@ -192,9 +223,9 @@ def validate_pack(path: pathlib.Path, seen_slugs: set[str]) -> list[str]:
             for expr in sfields:
                 if not is_valid_field_expr(expr):
                     errors.append(f"{rel}: invalid spec.subject.fields expression {expr!r}")
-        kind = subject.get("kind")
-        if kind not in VALID_SUBJECT_KINDS:
-            errors.append(f"{rel}: invalid spec.subject.kind {kind!r}")
+        kind = subject.get("kind", "entity")
+        if not isinstance(kind, str) or not SUBJECT_KIND_RE.match(kind.strip()):
+            errors.append(f"{rel}: invalid spec.subject.kind {kind!r} (must match {SUBJECT_KIND_RE.pattern})")
         norm = subject.get("normalizer", "lower")
         if norm not in VALID_NORMALIZERS:
             errors.append(f"{rel}: invalid spec.subject.normalizer {norm!r}")
@@ -217,6 +248,8 @@ def validate_pack(path: pathlib.Path, seen_slugs: set[str]) -> list[str]:
             onorm = obj.get("normalizer", "lower")
             if onorm not in VALID_NORMALIZERS:
                 errors.append(f"{rel}: invalid spec.object.normalizer {onorm!r}")
+            if "fan_out" in obj and not isinstance(obj["fan_out"], bool):
+                errors.append(f"{rel}: spec.object.fan_out must be a boolean")
 
     # metric
     metric = spec.get("metric")
@@ -243,6 +276,11 @@ def validate_pack(path: pathlib.Path, seen_slugs: set[str]) -> list[str]:
                         f"{rel}: spec.thresholds.min_active_days={min_days} out of range "
                         f"[{min_allowed}, 30] for privileged={privileged}"
                     )
+        tenure_scope = thresholds.get("tenure_scope")
+        if tenure_scope is not None and tenure_scope not in VALID_TENURE_SCOPES:
+            errors.append(
+                f"{rel}: spec.thresholds.tenure_scope {tenure_scope!r} must be one of {sorted(VALID_TENURE_SCOPES)}"
+            )
 
     return errors
 

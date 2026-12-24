@@ -9,7 +9,7 @@ default_shadow: false
 spec:
   match:
     class_uids: [6003]
-    source_types: [kubernetes_audit, eks_audit, gke_audit, aks_audit]
+    source_types: [kubernetes_audit]
     where:
       - field: api.operation
         op: in
