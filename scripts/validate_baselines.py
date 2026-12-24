@@ -38,7 +38,7 @@ VALID_NORMALIZERS = {
     "path_prefix",
     "arn_role",
 }
-VALID_WHERE_OPS = {"eq", "ne", "in", "contains", "prefix", "regex", "exists"}
+VALID_WHERE_OPS = {"eq", "neq", "in", "not_in", "contains", "prefix", "exists", "not_exists"}
 FORBIDDEN_CLASS_UIDS = {2004, 2099}
 MAX_FALLBACK_BRANCHES = 6
 
@@ -153,7 +153,7 @@ def validate_pack(path: pathlib.Path, seen_slugs: set[str]) -> list[str]:
                 if op not in VALID_WHERE_OPS:
                     errors.append(f"{rel}: spec.match.where[{idx}].op {op!r} is invalid")
                     continue
-                if op == "in":
+                if op in ("in", "not_in"):
                     values = clause.get("values")
                     if not isinstance(values, list) or not values:
                         errors.append(f"{rel}: spec.match.where[{idx}] op 'in' requires non-empty values list")
@@ -162,7 +162,7 @@ def validate_pack(path: pathlib.Path, seen_slugs: set[str]) -> list[str]:
                             f"{rel}: spec.match.where[{idx}] on {field!r} contains non-scalar/null value "
                             f"(quote YAML literals like \"NULL\"): {values!r}"
                         )
-                elif op == "exists":
+                elif op in ("exists", "not_exists"):
                     if "value" in clause and not isinstance(clause["value"], bool):
                         errors.append(f"{rel}: spec.match.where[{idx}] op 'exists' value must be bool if present")
                 else:
