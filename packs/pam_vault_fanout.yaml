@@ -1,0 +1,38 @@
+slug: pam_vault_fanout
+name: PAM / secrets vault safe fan-out
+description: Detects a principal retrieving secrets across an anomalous number of distinct vaults, safes, or secret items in CyberArk or 1Password within a short window.
+family: identity
+mode: cardinality
+privileged: false
+default_enabled: false
+default_shadow: true
+spec:
+  match:
+    class_uids: [6003]
+    source_types: [cyberark, onepassword]
+    where:
+      - field: activity_id
+        op: eq
+        value: "2"
+      - field: status_id
+        op: eq
+        value: "1"
+  subject:
+    fields:
+      - actor.user.name
+      - actor.user.uid
+      - user.name
+    kind: user
+    normalizer: lower
+  object:
+    fields:
+      - resources.name|resources.uid|unmapped.safe_name|unmapped.vault_name|unmapped.item_name
+    normalizer: lower
+  thresholds:
+    min_active_days: 3
+    surprise_floor_bits: 6.5
+    fanout_threshold: 6
+    fleet_common_damping: true
+    tenure_scope: global_subject
+  limits:
+    max_edges_per_tenant: 50000
